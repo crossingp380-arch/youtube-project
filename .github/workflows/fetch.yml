@@ -1,0 +1,36 @@
+name: Fetch Channel Videos
+on:
+  workflow_dispatch:
+    inputs:
+      handle:
+        description: 'YouTube Handle e.g. @LDS or LDS'
+        required: true
+  schedule:
+    - cron: '0 12 * * *'
+  push:
+    branches: [main]
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python scripts/fetch.py
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          CHANNEL_HANDLE: ${{ inputs.handle || vars.CHANNEL_HANDLE }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: videos
+          path: output/
+      - run: |
+          git config user.name "bot"
+          git config user.email "bot@bot.com"
+          git add output/ || true
+          git commit -m "update videos $(date -u +%Y-%m-%d)" || exit 0
+          git push || true
